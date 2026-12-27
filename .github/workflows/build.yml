@@ -80,17 +80,28 @@ jobs:
             echo "CONFIG_RD_XZ=y"
             echo "CONFIG_RD_LZO=y"
             echo "CONFIG_INITRAMFS_IGNORE_SKIP_FLAG=y"
+            echo "CONFIG_PROC_CMDLINE_APPEND_ANDROID_FORCE_NORMAL_BOOT=y"
+            echo "CONFIG_EROFS_FS=y"
           } >> out/.config
           export PATH=$PWD/toolchains/bin:$PATH
           make ARCH=arm64 O=out LLVM=1 LLVM_IAS=1 olddefconfig
           echo "----- key config -----"
-          grep -E 'MODVERSIONS|MODULE_FORCE_LOAD|MODULE_SIG|RD_LZ4|RD_XZ|RD_LZO|INITRAMFS_IGNORE_SKIP|^CONFIG_LOCALVERSION' out/.config || true
+          grep -E 'MODVERSIONS|MODULE_FORCE_LOAD|MODULE_SIG|RD_LZ4|RD_XZ|RD_LZO|INITRAMFS_IGNORE_SKIP|PROC_CMDLINE_APPEND_ANDROID|EROFS_FS|^CONFIG_LOCALVERSION' out/.config || true
           echo "----- boot-critical guard -----"
           if ! grep -q '^CONFIG_RD_LZ4=y' out/.config; then
             echo "FATAL: CONFIG_RD_LZ4 is not enabled - LineageOS lz4 ramdisk cannot be unpacked, aborting"
             exit 1
           fi
           echo "CONFIG_RD_LZ4=y confirmed, keep building"
+          if ! grep -q '^CONFIG_INITRAMFS_IGNORE_SKIP_FLAG=y' out/.config; then
+            echo "FATAL: CONFIG_INITRAMFS_IGNORE_SKIP_FLAG is not enabled - LineageOS ramdisk cannot be used, aborting"
+            exit 1
+          fi
+          if ! grep -q '^CONFIG_PROC_CMDLINE_APPEND_ANDROID_FORCE_NORMAL_BOOT=y' out/.config; then
+            echo "FATAL: CONFIG_PROC_CMDLINE_APPEND_ANDROID_FORCE_NORMAL_BOOT is not enabled, aborting"
+            exit 1
+          fi
+          echo "Boot-critical configs confirmed, keep building"
 
       - name: Build Image.gz
         run: |
